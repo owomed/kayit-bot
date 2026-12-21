@@ -127,9 +127,9 @@ client.on('ready', async () => {
     client.user.setPresence({
         status: "online",
         activities: [{
-            name: 'customstatus', // Bu sabit bir ad, değiştirilemez
-            state: 'OwO MED :( ', // Özel durum metni
-            type: ActivityType.Custom // Bu, "Özel Durum"u ayarlar
+            name: 'OwO MED :( ', // Yayında yazısının yanında görünecek metin
+            type: ActivityType.Streaming, // Mor "Yayında" durumunu ayarlar
+            url: 'https://twitch.tv/owomed' // Mor simge için geçerli Twitch veya YouTube linki şarttır
         }],
     });
 });
