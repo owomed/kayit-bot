@@ -1,10 +1,5 @@
 const { EmbedBuilder, SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
-const MonthlyCount = require('../models/MonthlySchema');
-const WeeklyCount = require('../models/WeeklySchema');
-const TotalCount = require('../models/TotalSchema'); // <-- Eklenecek satır
 
-
-// Hem prefix hem de slash komutu için kullanacağımız ana fonksiyon
 async function handleCommand(interactionOrMessage, targetUser, newName) {
     const client = interactionOrMessage.client;
     const idler = client.idler;
@@ -14,7 +9,10 @@ async function handleCommand(interactionOrMessage, targetUser, newName) {
     const logKanalID = idler.kayıtlog;
     const authorId = interactionOrMessage.author ? interactionOrMessage.author.id : interactionOrMessage.user.id;
 
-    // Hedef kullanıcıyı ve yeni ismi kontrol et
+    const MonthlyCount = client.MonthlyCount;
+    const WeeklyCount = client.WeeklyCount;
+    const TotalCount = client.TotalCount;
+
     if (!targetUser) {
         return interactionOrMessage.reply({ content: 'Lütfen bir kullanıcı etiketleyin.', ephemeral: true });
     }
@@ -23,33 +21,32 @@ async function handleCommand(interactionOrMessage, targetUser, newName) {
     }
 
     try {
-        // Kullanıcının ismini değiştir
         await targetUser.setNickname(newName);
-        // Rollerle işlemleri yap
         await targetUser.roles.remove(kayıtsızRolID).catch(console.error);
         await targetUser.roles.add(kayıtlıRolID).catch(console.error);
 
-        // MongoDB'de kayıt sayısını güncelle
-        // Aylık sayacı
-        await MonthlyCount.findOneAndUpdate(
-            { userId: authorId },
-            { $inc: { count: 1 } },
-            { upsert: true, new: true }
-        );
-        // Haftalık sayacı
-        await WeeklyCount.findOneAndUpdate(
-            { userId: authorId },
-            { $inc: { count: 1 } },
-            { upsert: true, new: true }
-        );
-        // Toplam sayacı (Toplam kayıtları tutmak için)
-        await TotalCount.findOneAndUpdate(
-            { userId: authorId },
-            { $inc: { count: 1 } },
-            { upsert: true, new: true }
-        );
+        if (MonthlyCount) {
+            await MonthlyCount.findOneAndUpdate(
+                { userId: authorId },
+                { $inc: { count: 1 } },
+                { upsert: true, new: true }
+            );
+        }
+        if (WeeklyCount) {
+            await WeeklyCount.findOneAndUpdate(
+                { userId: authorId },
+                { $inc: { count: 1 } },
+                { upsert: true, new: true }
+            );
+        }
+        if (TotalCount) {
+            await TotalCount.findOneAndUpdate(
+                { userId: authorId },
+                { $inc: { count: 1 } },
+                { upsert: true, new: true }
+            );
+        }
 
-        // Embed mesajını oluştur
         const embed = new EmbedBuilder()
             .setAuthor({ name: 'MED Kayıt' })
             .setTitle(`${targetUser.user.username}, az önce kayıt edildi. <a:med_AAPeekOwO:1235316737294204958>`)
@@ -62,18 +59,16 @@ async function handleCommand(interactionOrMessage, targetUser, newName) {
             .setThumbnail(targetUser.user.displayAvatarURL({ dynamic: true }))
             .setTimestamp();
 
-        // Log kanalına mesaj gönder
         const logChannel = client.channels.cache.get(logKanalID);
         if (logChannel) {
             await logChannel.send({ embeds: [embed] });
         }
 
-        // Komutun kullanıldığı yere yanıt ver
         const replyPayload = { embeds: [embed] };
         if (interactionOrMessage.isCommand?.()) {
             await interactionOrMessage.reply(replyPayload);
         } else {
-            await interactionOrMessage.channel.send(replyPayload); // Prefix için channel.send kullanıldı
+            await interactionOrMessage.channel.send(replyPayload);
         }
     } catch (error) {
         console.error('Kayıt işlemi hatası:', error);
@@ -87,7 +82,6 @@ async function handleCommand(interactionOrMessage, targetUser, newName) {
 }
 
 module.exports = {
-    // Slash komutu için gerekli tanımlamalar
     data: new SlashCommandBuilder()
         .setName('kayıt')
         .setDescription('Kullanıcının ismini değiştirir ve kayıt işlemini tamamlar.')
@@ -101,14 +95,12 @@ module.exports = {
                 .setDescription('Kullanıcının yeni ismini girin.')
                 .setRequired(true)
         )
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageNicknames), // Yetki kontrolü
-        
-    // Prefix komutu için gerekli tanımlamalar
+        .setDefaultMemberPermissions(PermissionFlagsBits.ManageNicknames),
+
     name: 'kayıt',
     aliases: ['k'],
     description: 'Kullanıcının ismini değiştirir ve kayıt işlemini tamamlar.',
-    
-    // Prefix komutunu çalıştıracak metod
+
     async execute(client, message, args) {
         const yetkiliRolID = client.idler.yetkirol;
         if (!message.member.roles.cache.has(yetkiliRolID)) {
@@ -119,7 +111,6 @@ module.exports = {
         await handleCommand(message, targetUser, newName);
     },
 
-    // Slash komutunu çalıştıracak metod
     async slashExecute(interaction) {
         const yetkiliRolID = interaction.client.idler.yetkirol;
         const member = await interaction.guild.members.fetch(interaction.user.id);
