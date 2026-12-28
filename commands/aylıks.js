@@ -1,13 +1,15 @@
 const { EmbedBuilder, SlashCommandBuilder } = require('discord.js');
-const MonthlyCount = require('../models/MonthlySchema'); // MongoDB modelini içe aktar
 
-// Hem prefix hem de slash komutu için kullanacağımız ana fonksiyon
 async function handleCommand(interactionOrMessage) {
     const client = interactionOrMessage.client;
-    
-    // MongoDB'den en çok kayıt yapan 10 kullanıcıyı al
+    const MonthlyCount = client.MonthlyCount;
+
+    if (!MonthlyCount) {
+        return interactionOrMessage.reply({ content: 'Aylık istatistik modeli hazır değil.', ephemeral: true });
+    }
+
     const monthlyData = await MonthlyCount.find().sort({ count: -1 }).limit(10);
-    
+
     const embed = new EmbedBuilder()
         .setColor('#ff9900')
         .setTitle('Aylık Kayıt Sıralaması')
@@ -18,22 +20,20 @@ async function handleCommand(interactionOrMessage) {
     if (monthlyData.length === 0) {
         embed.setDescription('Bu ay henüz kayıt yapan bir kullanıcı yok.');
     } else {
-        // MongoDB'den gelen veriyi döngüye al
         for (let i = 0; i < monthlyData.length; i++) {
             const data = monthlyData[i];
             const userId = data.userId;
             const kayitSayisi = data.count;
-            
+
             let user;
             try {
-                // Kullanıcıyı botun önbelleğinden veya Discord API'den getir
                 user = await client.users.fetch(userId);
             } catch (err) {
-                user = null; // Kullanıcı bulunamazsa null olarak ayarla
+                user = null;
             }
 
             const userTag = user ? user.tag : 'Bilinmeyen Kullanıcı';
-            
+
             embed.addFields({
                 name: `${i + 1}. ${userTag}`,
                 value: `Kayıt Sayısı: \`${kayitSayisi}\`\n <:med_kivircikok:1246364420896985119> ${user ? `<@${userId}>` : 'Bilinmeyen Etiket'}`,
@@ -41,10 +41,9 @@ async function handleCommand(interactionOrMessage) {
             });
         }
     }
-    
+
     const replyPayload = { embeds: [embed] };
-    
-    // Komutun türüne göre yanıt ver
+
     if (interactionOrMessage.isCommand?.()) {
         await interactionOrMessage.reply(replyPayload);
     } else {
@@ -56,11 +55,11 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('aylık-sıralama')
         .setDescription('Aylık kayıt sıralamasını gösterir.'),
-    
+
     name: 'aylık-sıralama',
     aliases: ['monthly-top'],
     description: 'Aylık kayıt sıralamasını gösterir.',
-    
+
     async execute(client, message, args) {
         await handleCommand(message);
     },
