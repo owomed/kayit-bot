@@ -10,6 +10,18 @@ const weeklySchema = new mongoose.Schema({
         type: Number,
         default: 0
     }
+}, {
+    collection: 'haftalik'
 });
 
-module.exports = mongoose.model('WeeklyCount', weeklySchema);
+function getWeeklyModel(connection) {
+    if (!connection) {
+        return mongoose.models.WeeklyCount || mongoose.model('WeeklyCount', weeklySchema);
+    }
+    return connection.models.WeeklyCount || connection.model('WeeklyCount', weeklySchema, 'haftalik');
+}
+
+module.exports = {
+    weeklySchema,
+    getWeeklyModel
+};
