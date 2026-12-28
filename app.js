@@ -6,12 +6,6 @@ const cron = require('node-cron');
 const mongoose = require('mongoose');
 require('dotenv').config();
 
-// MongoDB modellerini içe aktarın
-const MonthlyCount = require('./models/MonthlySchema');
-const WeeklyCount = require('./models/WeeklySchema');
-const TotalCount = require('./models/TotalSchema');
-
-
 // Komutlar ve diğer dosyalar için yollar
 const commandFiles = fs.readdirSync('./commands/').filter(file => file.endsWith('.js'));
 const eventFiles = fs.readdirSync('./events/').filter(file => file.endsWith('.js'));
@@ -34,14 +28,33 @@ client.commands = new Collection();
 client.idler = require('./Settings/idler.json');
 const allSlashCommands = []; // Slash komutlarını depolamak için dizi
 
-// MongoDB'ye bağlanma
-mongoose.connect(process.env.MONGO_URI)
-.then(() => {
-    console.log('✅ MongoDB\'ye başarıyla bağlandı.');
-})
-.catch(err => {
-    console.error('❌ MongoDB bağlantı hatası:', err);
-});
+// -------------------------------------------------------------
+// MONGODB BAĞLANTISI VE MODEL TANIMLARI (SADECE MEDKAYIT DB)
+// -------------------------------------------------------------
+const mongoUri = process.env.MONGO_URI;
+const dbKayitName = 'medkayit';
+
+const kayitConn = mongoose.createConnection(mongoUri, { dbName: dbKayitName });
+kayitConn.on('connected', () => console.log(`✅ MongoDB (${dbKayitName}) bağlantısı kuruldu.`));
+kayitConn.on('error', (err) => console.error(`❌ MongoDB (${dbKayitName}) bağlantı hatası:`, err));
+
+function bindModel(conn, modulePath, defaultModelName, defaultCollection) {
+    const mod = require(modulePath);
+    const schema = mod.schema || mod;
+    const modelName = mod.modelName || defaultModelName;
+    const collectionName = mod.collection?.name || defaultCollection;
+    return conn.models[modelName] || conn.model(modelName, schema, collectionName);
+}
+
+const MonthlyCount = bindModel(kayitConn, './models/MonthlySchema', 'MonthlyCount', 'aylik');
+const WeeklyCount = bindModel(kayitConn, './models/WeeklySchema', 'WeeklyCount', 'haftalik');
+const TotalCount = bindModel(kayitConn, './models/TotalSchema', 'TotalCount', 'total');
+
+client.kayitConn = kayitConn;
+client.MonthlyCount = MonthlyCount;
+client.WeeklyCount = WeeklyCount;
+client.TotalCount = TotalCount;
+// -------------------------------------------------------------
 
 // --- Komut ve Olay Yükleme Sistemi ---
 for (const file of commandFiles) {
@@ -93,7 +106,6 @@ client.on('interactionCreate', async interaction => {
         await interaction.reply({ content: 'Komut çalıştırılırken bir hata oluştu.', ephemeral: true });
     }
 });
-
 
 // --- Cron Görevleri ve Veritabanı Sıfırlama ---
 client.on('ready', async () => {
@@ -156,7 +168,6 @@ app.listen(PORT, () => { console.log(`Web sunucusu çalışıyor. PORT: ${PORT}`
 setInterval(() => { require('https').get('https://' + process.env.RENDER_EXTERNAL_HOSTNAME); }, 4 * 60 * 1000);
 
 // Gerekli fonksiyonlar (tarihHesapla vb.)
-// ... (Mevcut kodunuzdaki tarih fonksiyonları buraya eklenecek)
 Date.prototype.toTurkishFormatDate = function (format) {
     let date = this,
         day = date.getDate(),
