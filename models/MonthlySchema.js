@@ -10,6 +10,18 @@ const monthlySchema = new mongoose.Schema({
         type: Number,
         default: 0
     }
+}, {
+    collection: 'aylik'
 });
 
-module.exports = mongoose.model('MonthlyCount', monthlySchema);
+function getMonthlyModel(connection) {
+    if (!connection) {
+        return mongoose.models.MonthlyCount || mongoose.model('MonthlyCount', monthlySchema);
+    }
+    return connection.models.MonthlyCount || connection.model('MonthlyCount', monthlySchema, 'aylik');
+}
+
+module.exports = {
+    monthlySchema,
+    getMonthlyModel
+};
