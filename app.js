@@ -39,7 +39,7 @@ kayitConn.on('connected', () => console.log(`✅ MongoDB (${dbKayitName}) bağla
 kayitConn.on('error', (err) => console.error(`❌ MongoDB (${dbKayitName}) bağlantı hatası:`, err));
 
 const { getMonthlyModel } = require('./models/MonthlySchema');
-const { getWeeklyModel } = require('./models/weeklySchema'); // Dosya adın WeeklySchema.js ise onu yaz
+const { getWeeklyModel } = require('./models/WeeklySchema'); // Dosya adın WeeklySchema.js ise onu yaz
 const { getTotalModel } = require('./models/TotalSchema');
 
 const MonthlyCount = getMonthlyModel(kayitConn);
