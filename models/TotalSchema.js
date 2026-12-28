@@ -1,20 +1,28 @@
-// models/TotalSchema.js
 const mongoose = require('mongoose');
 
 const totalSchema = new mongoose.Schema({
-    // Discord kullanıcısının ID'si
-    userId: { 
-        type: String, 
-        required: true, 
-        unique: true 
+    userId: {
+        type: String,
+        required: true,
+        unique: true
     },
-    // Toplam kayıt sayısı
-    count: { 
-        type: Number, 
-        default: 0 
-    },
-    // İsteğe bağlı olarak ekleme tarihi gibi alanlar ekleyebilirsiniz.
+    count: {
+        type: Number,
+        default: 0
+    }
+}, {
+    collection: 'total',
+    timestamps: true
 });
 
-// Modeli 'TotalCount' adıyla dışa aktarıyoruz.
-module.exports = mongoose.model('TotalCount', totalSchema);
+function getTotalModel(connection) {
+    if (!connection) {
+        return mongoose.models.TotalCount || mongoose.model('TotalCount', totalSchema);
+    }
+    return connection.models.TotalCount || connection.model('TotalCount', totalSchema, 'total');
+}
+
+module.exports = {
+    totalSchema,
+    getTotalModel
+};
