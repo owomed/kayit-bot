@@ -38,17 +38,13 @@ const kayitConn = mongoose.createConnection(mongoUri, { dbName: dbKayitName });
 kayitConn.on('connected', () => console.log(`✅ MongoDB (${dbKayitName}) bağlantısı kuruldu.`));
 kayitConn.on('error', (err) => console.error(`❌ MongoDB (${dbKayitName}) bağlantı hatası:`, err));
 
-function bindModel(conn, modulePath, defaultModelName, defaultCollection) {
-    const mod = require(modulePath);
-    const schema = mod.schema || mod;
-    const modelName = mod.modelName || defaultModelName;
-    const collectionName = mod.collection?.name || defaultCollection;
-    return conn.models[modelName] || conn.model(modelName, schema, collectionName);
-}
+const { getMonthlyModel } = require('./models/MonthlySchema');
+const { getWeeklyModel } = require('./models/weeklySchema'); // Dosya adın WeeklySchema.js ise onu yaz
+const { getTotalModel } = require('./models/TotalSchema');
 
-const MonthlyCount = bindModel(kayitConn, './models/MonthlySchema', 'MonthlyCount', 'aylik');
-const WeeklyCount = bindModel(kayitConn, './models/WeeklySchema', 'WeeklyCount', 'haftalik');
-const TotalCount = bindModel(kayitConn, './models/TotalSchema', 'TotalCount', 'total');
+const MonthlyCount = getMonthlyModel(kayitConn);
+const WeeklyCount = getWeeklyModel(kayitConn);
+const TotalCount = getTotalModel(kayitConn);
 
 client.kayitConn = kayitConn;
 client.MonthlyCount = MonthlyCount;
@@ -202,8 +198,8 @@ Date.prototype.toTurkishFormatDate = function (format) {
         if (hours === 0) hours = 12;
         format = format.replace("hh", hours.toString().replace(/^(\d)$/, '0$1'));
     }
-    if (format.indexOf("ii") > -1) format = format.replace("ii", minutes.toString().replace(/^(\d)$/, '0$1'));
-    if (format.indexOf("ss") > -1) format = format.replace("ss", seconds.toString().replace(/^(\d)$/, '0$1'));
+    if (format.indexOf("ii") > -1) format = format.replace("ii", minutes.toString().padStart(2, "0"));
+    if (format.indexOf("ss") > -1) format = format.replace("ss", seconds.toString().padStart(2, "0"));
     return format;
 };
 
