@@ -245,3 +245,15 @@ client.login(process.env.BOT_TOKEN)
             console.error('Hata: Gerekli intent\'ler Discord Geliştirici Portalı\'nda etkinleştirilmemiş olabilir.');
         }
     });
+
+let peakRss = 0;
+
+client.once('ready', () => {
+    setInterval(() => {
+        const { rss, heapUsed } = process.memoryUsage();
+        const rssMb = Math.round(rss / 1024 / 1024);
+        const heapMb = Math.round(heapUsed / 1024 / 1024);
+        if (rssMb > peakRss) peakRss = rssMb;
+        console.log(`[RAM] RSS: ${rssMb} MB (Tepe: ${peakRss} MB) | Heap: ${heapMb} MB`);
+    }, 60000); // 1 dakikada bir
+});
