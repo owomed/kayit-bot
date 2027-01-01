@@ -135,7 +135,7 @@ client.on('ready', async () => {
     client.user.setPresence({
         status: "online",
         activities: [{
-            name: 'OwO MED :( ', // Yayında yazısının yanında görünecek metin
+            name: 'OwO MED ', // Yayında yazısının yanında görünecek metin
             type: ActivityType.Streaming, // Mor "Yayında" durumunu ayarlar
             url: 'https://twitch.tv/owomed' // Mor simge için geçerli Twitch veya YouTube linki şarttır
         }],
